@@ -1,4 +1,8 @@
 import 'package:bilimusic/common/components/bottom_page_spacer.dart';
+import 'package:bilimusic/feature/android_layout/logic/android_layout_setting.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_bottom_navigation.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_routes.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_theme.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/player/domain/player_display_info.dart';
 import 'package:bilimusic/feature/player/domain/player_state.dart';
@@ -47,6 +51,65 @@ void main() {
   });
 
   for (final bool glass in <bool>[false, true]) {
+    testWidgets('four tabs align with the mini player glass=$glass', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter router = await _pumpShell(
+        tester,
+        glass: glass,
+        fourTab: true,
+        width: 320,
+        scale: 2,
+      );
+      final Finder navigation = find.byType(AndroidBottomNavigation);
+      final Finder mini = find.byType(
+        glass ? MiniPlayerGlassBar : MiniPlayerBar,
+      );
+      final Rect navRect = tester.getRect(navigation);
+      final Rect miniRect = tester.getRect(mini);
+      expect(navRect.left, miniRect.left);
+      expect(navRect.right, miniRect.right);
+
+      const List<String> paths = <String>[
+        '/home',
+        androidFavoriteUpsPath,
+        androidFavoritesPath,
+        '/profile',
+      ];
+      for (final (index, path) in paths.indexed) {
+        await tester.tapAt(
+          Offset(
+            navRect.left + navRect.width * (index + 0.5) / paths.length,
+            navRect.center.dy,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.routeInformationProvider.value.uri.path, path);
+        final AndroidBottomNavigation bar = tester.widget(navigation);
+        expect(
+          bar
+              .navigationShell
+              .route
+              .branches[bar.navigationShell.currentIndex]
+              .routes
+              .single,
+          isA<GoRoute>().having((route) => route.path, 'path', path),
+        );
+      }
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(navigation),
+      );
+      await container
+          .read(androidLayoutSettingProvider.notifier)
+          .setEnabled(false);
+      await tester.pumpAndSettle();
+      expect(find.byType(AndroidBottomNavigation), findsNothing);
+      expect(router.routeInformationProvider.value.uri.path, '/profile');
+      expect(tester.takeException(), isNull);
+      await _disposeShell(tester);
+    });
+
     for (final double inset in <double>[0, 34]) {
       for (final double scale in <double>[1, 2]) {
         testWidgets('overlay glass=$glass inset=$inset scale=$scale', (
@@ -94,11 +157,9 @@ void main() {
           }
 
           await tester.tap(find.byType(MiniPlayerPlaybackButton));
-          final _FakePlayerController controller =
-              ProviderScope.containerOf(
-                    tester.element(mini),
-                  ).read(playerControllerProvider.notifier)
-                  as _FakePlayerController;
+          final _FakePlayerController controller = ProviderScope.containerOf(
+            tester.element(mini),
+          ).read(playerControllerProvider.notifier) as _FakePlayerController;
           expect(controller.toggleCalls, 1);
           await tester.drag(find.byKey(_viewportKey), const Offset(0, -1500));
           await tester.pumpAndSettle();
@@ -143,11 +204,9 @@ void main() {
       final MiniPlayerContent content = tester.widget(
         find.byType(MiniPlayerContent),
       );
-      final _FakePlayerController player =
-          ProviderScope.containerOf(
-                tester.element(mini),
-              ).read(playerControllerProvider.notifier)
-              as _FakePlayerController;
+      final _FakePlayerController player = ProviderScope.containerOf(
+        tester.element(mini),
+      ).read(playerControllerProvider.notifier) as _FakePlayerController;
       final Finder queueButton = find.byTooltip('播放队列');
       expect(tester.getSize(queueButton), const Size(48, 48));
       expect(tester.getSemantics(queueButton).tooltip, '播放队列');
@@ -215,11 +274,9 @@ void main() {
         final Finder mini = find.byType(
           glass ? MiniPlayerGlassBar : MiniPlayerBar,
         );
-        final _FakePlayerController player =
-            ProviderScope.containerOf(
-                  tester.element(mini),
-                ).read(playerControllerProvider.notifier)
-                as _FakePlayerController;
+        final _FakePlayerController player = ProviderScope.containerOf(
+          tester.element(mini),
+        ).read(playerControllerProvider.notifier) as _FakePlayerController;
         await tester.tap(find.byTooltip('播放队列'));
         await tester.pumpAndSettle();
         await tester.tap(
@@ -266,11 +323,9 @@ void main() {
       final Finder content = find.byKey(
         const ValueKey<String>('glass_tab_bar_gesture_region'),
       );
-      final _FakePlayerController controller =
-          ProviderScope.containerOf(
-                tester.element(find.byType(MiniPlayerGlassBar)),
-              ).read(playerControllerProvider.notifier)
-              as _FakePlayerController;
+      final _FakePlayerController controller = ProviderScope.containerOf(
+        tester.element(find.byType(MiniPlayerGlassBar)),
+      ).read(playerControllerProvider.notifier) as _FakePlayerController;
 
       for (final bool hasMiniPlayer in <bool>[true, false]) {
         if (!hasMiniPlayer) {
@@ -357,16 +412,12 @@ void main() {
     'chrome and spacing follow routes, playback and player visibility',
     (WidgetTester tester) async {
       final GoRouter router = await _pumpShell(tester);
-      final _FakePlayerController controller =
-          ProviderScope.containerOf(
-                tester.element(find.byType(MiniPlayerBar)),
-              ).read(playerControllerProvider.notifier)
-              as _FakePlayerController;
-      final _FakeAppearance appearance =
-          ProviderScope.containerOf(
-                tester.element(find.byType(MiniPlayerBar)),
-              ).read(appearanceSettingLogicProvider.notifier)
-              as _FakeAppearance;
+      final _FakePlayerController controller = ProviderScope.containerOf(
+        tester.element(find.byType(MiniPlayerBar)),
+      ).read(playerControllerProvider.notifier) as _FakePlayerController;
+      final _FakeAppearance appearance = ProviderScope.containerOf(
+        tester.element(find.byType(MiniPlayerBar)),
+      ).read(appearanceSettingLogicProvider.notifier) as _FakeAppearance;
       final double normalSpacing = _spacerHeight(tester);
       appearance.setGlass(true);
       await tester.pumpAndSettle();
@@ -435,6 +486,7 @@ double _spacerHeight(WidgetTester tester) =>
 Future<GoRouter> _pumpShell(
   WidgetTester tester, {
   bool glass = false,
+  bool fourTab = false,
   Brightness brightness = Brightness.light,
   double inset = 0,
   double scale = 1,
@@ -454,17 +506,24 @@ Future<GoRouter> _pumpShell(
     initialLocation: '/home',
     routes: <RouteBase>[
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => MobileShellScaffold(
-          navigationShell: shell,
-          currentLocation: state.uri.path,
-          chrome: MobileChromeConfig.resolve(state.uri.path),
-        ),
+        builder: (context, state, shell) {
+          final Widget scaffold = MobileShellScaffold(
+            navigationShell: shell,
+            currentLocation: state.uri.path,
+            chrome: MobileChromeConfig.resolve(state.uri.path),
+          );
+          return fourTab ? AndroidLayoutTheme(child: scaffold) : scaffold;
+        },
         branches: <StatefulShellBranch>[
           for (final String path in <String>[
             '/home',
             '/profile',
             '/search',
             '/settings',
+            if (fourTab) ...<String>[
+              androidFavoriteUpsPath,
+              androidFavoritesPath,
+            ],
           ])
             StatefulShellBranch(
               routes: <RouteBase>[
@@ -479,6 +538,8 @@ Future<GoRouter> _pumpShell(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (fourTab)
+          androidLayoutSettingProvider.overrideWith(_FakeAndroidLayout.new),
         playerControllerProvider.overrideWith(_FakePlayerController.new),
         playerDisplayProvider.overrideWithValue(
           const PlayerDisplayInfo(title: 'Test song', artist: 'Test artist'),
@@ -575,4 +636,12 @@ class _FakeAppearance extends AppearanceSettingLogic {
   bool build() => glass;
 
   void setGlass(bool value) => state = value;
+}
+
+class _FakeAndroidLayout extends AndroidLayoutSetting {
+  @override
+  bool build() => true;
+
+  @override
+  Future<void> setEnabled(bool enabled) async => state = enabled;
 }

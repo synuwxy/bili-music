@@ -3,6 +3,8 @@ import 'package:bilimusic/feature/comment/domain/comment_target.dart';
 import 'package:bilimusic/feature/comment/ui/comment_page.dart';
 import 'package:bilimusic/feature/download/ui/downloads_page.dart';
 import 'package:bilimusic/feature/download/ui/download_queue_page.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_routes.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_theme.dart';
 import 'package:bilimusic/feature/auth/ui/auth_page.dart';
 import 'package:bilimusic/feature/favorites/ui/desktop/desktop_favorite_collection_page.dart';
 import 'package:bilimusic/feature/favorites/ui/favorite_collection_page.dart';
@@ -314,7 +316,7 @@ final List<Map<String, dynamic>> desktopHiddenBranches = [
   },
 ];
 
-final List<RouteBase> mobileRoutes = [
+List<RouteBase> get mobileRoutes => [
   GoRoute(path: '/auth', builder: (context, state) => const AuthPage()),
   GoRoute(
     path: '/statistics/song',
@@ -325,10 +327,13 @@ final List<RouteBase> mobileRoutes = [
   StatefulShellRoute.indexedStack(
     parentNavigatorKey: _rootNavigatorKey,
     builder: (context, state, navigationShell) {
-      return AppShell(
+      final Widget shell = AppShell(
         navigationShell: navigationShell,
         currentLocation: state.uri.path,
       );
+      return supportsAndroidLayoutTheme
+          ? AndroidLayoutTheme(child: shell)
+          : shell;
     },
     branches: [
       ...<Map<String, dynamic>>[
@@ -348,6 +353,7 @@ final List<RouteBase> mobileRoutes = [
           ],
         ),
       ),
+      if (supportsAndroidLayoutTheme) ...androidLayoutBranches,
     ],
   ),
 ];

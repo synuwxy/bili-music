@@ -1,4 +1,6 @@
 import 'package:bilimusic/core/bili/session/bili_session_controller.dart';
+import 'package:bilimusic/feature/android_layout/logic/android_layout_setting.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_theme.dart';
 import 'package:bilimusic/feature/download/domain/downloaded_track.dart';
 import 'package:bilimusic/feature/download/logic/download_controller.dart';
 import 'package:bilimusic/feature/up/domain/favorite_up.dart';
@@ -16,6 +18,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  testWidgets('四栏布局隐藏快捷入口并保留歌单切换', (tester) async {
+    await _pump(tester, desktop: false, fourTab: true);
+    expect(find.text('收藏'), findsNothing);
+    expect(find.text('UP主'), findsNothing);
+    expect(find.text('本地'), findsNothing);
+    expect(find.text('网络歌单'), findsOneWidget);
+    await tester.tap(find.text('本地歌单'));
+    await tester.pumpAndSettle();
+    expect(find.text('本地歌单'), findsOneWidget);
+  });
+
   testWidgets('mobile 本地 quick action opens the downloads page', (
     WidgetTester tester,
   ) async {
@@ -54,6 +67,7 @@ void main() {
 Future<void> _pump(
   WidgetTester tester, {
   required bool desktop,
+  bool fourTab = false,
   List<DownloadedTrack> downloads = const <DownloadedTrack>[],
 }) async {
   tester.view.physicalSize = desktop
@@ -86,6 +100,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (fourTab) androidLayoutSettingProvider.overrideWithValue(true),
         favoritesControllerProvider.overrideWith(_Favorites.new),
         downloadControllerProvider.overrideWith(() => _Downloads(downloads)),
         favoriteUpControllerProvider.overrideWithValue(const <FavoriteUp>[]),
@@ -94,7 +109,11 @@ Future<void> _pump(
           const <RecentPlaybackEntry>[],
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        routerConfig: router,
+        builder: (_, child) =>
+            fourTab ? AndroidLayoutTheme(child: child!) : child!,
+      ),
     ),
   );
   await tester.pumpAndSettle();

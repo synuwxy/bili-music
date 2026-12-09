@@ -1,5 +1,8 @@
 import 'package:bilimusic/common/util/color_util.dart';
 import 'package:bilimusic/core/layout/shell_content_insets.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_bottom_navigation.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_routes.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_theme.dart';
 import 'package:bilimusic/feature/player/domain/player_state.dart';
 import 'package:bilimusic/feature/player/logic/player_controller.dart';
 import 'package:bilimusic/feature/player/ui/components/player_queue_sheet.dart';
@@ -37,6 +40,9 @@ class _MobileShellScaffoldState extends ConsumerState<MobileShellScaffold> {
 
   static const double _bottomBarCornerRadius = 40;
   static const double _bottomBarHeight = 52;
+  static const EdgeInsets _floatingBarInsets = EdgeInsets.symmetric(
+    horizontal: 20,
+  );
 
   bool _queueSheetOpen = false;
 
@@ -53,7 +59,13 @@ class _MobileShellScaffoldState extends ConsumerState<MobileShellScaffold> {
   Widget _buildScaffold(BuildContext context, bool isPlayerPageVisible) {
     final PlayerState playerState = ref.watch(playerControllerProvider);
     final bool useGlassBar = ref.watch(appearanceSettingLogicProvider);
-    final bool showTabs = widget.chrome.showBottomTabs && !isPlayerPageVisible;
+    final bool fourTab = AndroidLayoutTheme.isFourTab(context);
+    final bool isAndroidLayoutTab =
+        widget.currentLocation == androidFavoriteUpsPath ||
+        widget.currentLocation == androidFavoritesPath;
+    final bool showTabs =
+        !isPlayerPageVisible &&
+        (isAndroidLayoutTab ? fourTab : widget.chrome.showBottomTabs);
     final bool showMiniPlayer =
         widget.chrome.showMiniPlayer &&
         playerState.hasItem &&
@@ -81,7 +93,7 @@ class _MobileShellScaffoldState extends ConsumerState<MobileShellScaffold> {
                   children: <Widget>[
                     if (showMiniPlayer)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        padding: _floatingBarInsets,
                         child: useGlassBar
                             ? MiniPlayerGlassBar(
                                 state: playerState,
@@ -103,15 +115,26 @@ class _MobileShellScaffoldState extends ConsumerState<MobileShellScaffold> {
                           top: showMiniPlayer ? 10 : 0,
                           bottom: useGlassBar ? 11 : 0,
                         ),
-                        child: FractionallySizedBox(
-                          widthFactor: 0.85,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 64),
-                            child: useGlassBar
-                                ? _buildGlassTabBar(context)
-                                : _buildFallbackTabBar(context),
-                          ),
-                        ),
+                        child: fourTab
+                            ? Padding(
+                                padding: _floatingBarInsets,
+                                child: AndroidBottomNavigation(
+                                  navigationShell: widget.navigationShell,
+                                  useGlass: useGlassBar,
+                                  onSelectBranch: _selectBranch,
+                                ),
+                              )
+                            : FractionallySizedBox(
+                                widthFactor: 0.85,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 64,
+                                  ),
+                                  child: useGlassBar
+                                      ? _buildGlassTabBar(context)
+                                      : _buildFallbackTabBar(context),
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -178,9 +201,8 @@ class _MobileShellScaffoldState extends ConsumerState<MobileShellScaffold> {
       horizontalPadding: 0,
       unselectedIconColor: theme.textTheme.bodyMedium?.color ?? Colors.black,
       selectedIconColor: colorScheme.primary,
-      indicatorColor: ColorUtil.getLight(
-        colorScheme.primary,
-      ).withValues(alpha: 0.2),
+      indicatorColor: ColorUtil.getLight(colorScheme.primary)
+          .withValues(alpha: 0.2),
       tabs: const <GlassTab>[
         GlassTab(
           icon: HugeIcon(icon: HugeIcons.strokeRoundedHome07, size: 20),

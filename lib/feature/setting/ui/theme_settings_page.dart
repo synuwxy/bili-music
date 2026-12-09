@@ -2,6 +2,7 @@ import 'package:bilimusic/core/layout/app_layout.dart';
 import 'package:bilimusic/core/theme/theme_catalog.dart';
 import 'package:bilimusic/core/theme/theme_logic.dart';
 import 'package:bilimusic/core/theme/theme_ui_model.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_theme.dart';
 import 'package:bilimusic/feature/setting/logic/appearance_setting_logic.dart';
 import 'package:bilimusic/feature/setting/logic/car_ui_setting_logic.dart';
 import 'package:bilimusic/feature/setting/ui/settings_group.dart';
@@ -58,6 +59,8 @@ class ThemeSettingsPage extends ConsumerWidget {
                   ),
               ],
             ),
+          if (!useCarLayout && AndroidLayoutTheme.isAvailable(context))
+            const AndroidLayoutThemeSetting(),
           RadioGroup<ThemeMode>(
             groupValue: themeState.themeMode,
             onChanged: (ThemeMode? value) {
