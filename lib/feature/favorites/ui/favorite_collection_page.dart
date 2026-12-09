@@ -18,6 +18,7 @@ import 'package:bilimusic/feature/favorites/logic/favorites_view_mode_logic.dart
 import 'package:bilimusic/feature/favorites/ui/components/collection_kind_tag.dart';
 import 'package:bilimusic/feature/favorites/ui/components/favorite_collection_items_list.dart';
 import 'package:bilimusic/feature/favorites/ui/components/favorite_collection_search_field.dart';
+import 'package:bilimusic/feature/favorites/ui/components/favorite_collection_kind_selector.dart';
 import 'package:bilimusic/feature/favorites/ui/components/favorite_entry_subtitle.dart';
 import 'package:bilimusic/feature/favorites/ui/components/favorite_current_track_overlay.dart';
 import 'package:bilimusic/feature/favorites/ui/components/favorited_seasons_list.dart';
@@ -31,11 +32,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class FavoriteCollectionPage extends ConsumerStatefulWidget {
-  const FavoriteCollectionPage({super.key, required this.collectionId});
+  const FavoriteCollectionPage({
+    super.key,
+    required this.collectionId,
+    this.showKindSelector = false,
+  });
 
   static final AppLogger _logger = AppLogger('FavoriteCollectionPage');
 
   final String collectionId;
+  final bool showKindSelector;
 
   @override
   ConsumerState<FavoriteCollectionPage> createState() =>
@@ -338,7 +344,10 @@ class _FavoriteCollectionPageState
                 ),
               ),
               const SizedBox(width: 8),
-              CollectionKindTag(kind: collection.kind),
+              if (widget.showKindSelector)
+                FavoriteCollectionKindSelector(collection: collection)
+              else
+                CollectionKindTag(kind: collection.kind),
             ],
           ),
           bottom: showLikedTabs
@@ -636,9 +645,9 @@ class _FavoriteCollectionPageState
       isScrollControlled: true,
       backgroundColor: colorScheme.surface,
       builder: (BuildContext sheetContext) {
-        final double bottomInset = MediaQuery.of(
-          sheetContext,
-        ).viewInsets.bottom;
+        final double bottomInset = MediaQuery.of(sheetContext)
+            .viewInsets
+            .bottom;
 
         return SafeArea(
           child: SingleChildScrollView(
@@ -848,9 +857,8 @@ class _FavoriteBatchActionBar extends StatelessWidget {
       children: <Widget>[
         Text(
           '已选 $selectedCount 项',
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         TextButton(
           onPressed: onToggleAll,

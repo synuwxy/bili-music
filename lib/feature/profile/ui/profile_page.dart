@@ -7,6 +7,7 @@ import 'package:bilimusic/common/domain/collection_kind.dart';
 import 'package:bilimusic/common/util/toast_util.dart';
 import 'package:bilimusic/core/bili/session/bili_session.dart';
 import 'package:bilimusic/core/bili/session/bili_session_controller.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_theme.dart';
 import 'package:bilimusic/feature/auth/data/bili_auth_repository.dart';
 import 'package:bilimusic/feature/auth/logic/bili_auth_controller.dart';
 import 'package:bilimusic/feature/download/logic/download_controller.dart';
@@ -59,14 +60,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final FavoritesState favoritesState = ref.watch(
       favoritesControllerProvider,
     );
-    final int likedCount = favoritesState.itemCountForCollection(
-      FavoriteCollection.likedCollectionId,
-    );
-    final int favoriteUpCount = ref.watch(favoriteUpControllerProvider).length;
-    final int downloadCount = ref
-        .watch(downloadControllerProvider)
-        .tracks
-        .length;
     final List<FavoriteCollection> remoteCollections = favoritesState
         .collections
         .where((FavoriteCollection collection) => collection.isRemote)
@@ -105,22 +98,21 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         children: <Widget>[
           UserCard(onLogoutPressed: _handleLogoutPressed),
           const SizedBox(height: 18),
-          _ProfileQuickActions(
-            likedCount: likedCount,
-            favoriteUpCount: favoriteUpCount,
-            downloadCount: downloadCount,
-            onLikedTap: () => context.push(
-              '/profile/favorites/${FavoriteCollection.likedCollectionId}',
+          if (!AndroidLayoutTheme.isFourTab(context)) ...<Widget>[
+            _ProfileQuickActions(
+              onLikedTap: () => context.push(
+                '/profile/favorites/${FavoriteCollection.likedCollectionId}',
+              ),
+              onLikedLongPressStart: (LongPressStartDetails details) =>
+                  _showCollectionActionMenu(
+                    details: details,
+                    collection: favoritesState.likedCollection,
+                  ),
+              onFavoriteUpTap: () => context.push('/profile/favorite-ups'),
+              onDownloadTap: () => context.push('/profile/downloads'),
             ),
-            onLikedLongPressStart: (LongPressStartDetails details) =>
-                _showCollectionActionMenu(
-                  details: details,
-                  collection: favoritesState.likedCollection,
-                ),
-            onFavoriteUpTap: () => context.push('/profile/favorite-ups'),
-            onDownloadTap: () => context.push('/profile/downloads'),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
+          ],
           _ProfileSectionHeader(
             selectedTab: _selectedTab,
             onTabChanged: _handleTabChanged,
@@ -173,9 +165,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 label: Text(_showAllCollections ? '收起歌单' : '展开全部歌单'),
                 style: TextButton.styleFrom(
                   foregroundColor: const Color(0xFF7A8598),
-                  textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
+                  textStyle: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -500,27 +491,33 @@ enum _CollectionAction { rename, delete, remove, changeKind }
 
 enum _FavoriteListTab { remote, local }
 
-class _ProfileQuickActions extends StatelessWidget {
+class _ProfileQuickActions extends ConsumerWidget {
   const _ProfileQuickActions({
-    required this.likedCount,
-    required this.favoriteUpCount,
-    required this.downloadCount,
     required this.onLikedTap,
     required this.onLikedLongPressStart,
     required this.onFavoriteUpTap,
     required this.onDownloadTap,
   });
 
-  final int likedCount;
-  final int favoriteUpCount;
-  final int downloadCount;
   final VoidCallback onLikedTap;
   final GestureLongPressStartCallback onLikedLongPressStart;
   final VoidCallback onFavoriteUpTap;
   final VoidCallback onDownloadTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int likedCount = ref.watch(
+      favoritesControllerProvider.select(
+        (state) =>
+            state.itemCountForCollection(FavoriteCollection.likedCollectionId),
+      ),
+    );
+    final int favoriteUpCount = ref.watch(favoriteUpControllerProvider).length;
+    final int downloadCount = ref
+        .watch(downloadControllerProvider)
+        .tracks
+        .length;
+
     return Row(
       children: <Widget>[
         Expanded(

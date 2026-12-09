@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:bilimusic/core/hive/hive_keys.dart';
 import 'package:bilimusic/core/theme/theme_logic.dart';
 import 'package:bilimusic/core/theme/theme_ui_model.dart';
 import 'package:bilimusic/core/layout/app_layout.dart';
+import 'package:bilimusic/feature/android_layout/logic/android_layout_setting.dart';
+import 'package:bilimusic/feature/android_layout/ui/android_layout_theme.dart';
 import 'package:bilimusic/feature/setting/logic/appearance_setting_logic.dart';
 import 'package:bilimusic/feature/setting/logic/car_ui_setting_logic.dart';
 import 'package:bilimusic/feature/setting/ui/theme_settings_page.dart';
@@ -26,6 +29,50 @@ void main() {
     if (await tempDirectory.exists()) {
       await tempDirectory.delete(recursive: true);
     }
+  });
+
+  testWidgets('安卓布局主题能从外观切换并保存到本地', (tester) async {
+    final ProviderContainer container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const AndroidLayoutTheme(
+          child: AppLayoutScope(
+            layout: AppLayout.mobile,
+            child: MaterialApp(home: ThemeSettingsPage()),
+          ),
+        ),
+      ),
+    );
+
+    final Finder layout = find.byType(RadioGroup<bool>);
+    expect(tester.widget<RadioGroup<bool>>(layout).groupValue, isFalse);
+    await tester.runAsync(() async {
+      final Completer<void> saved = Completer<void>();
+      final subscription = container.listen(androidLayoutSettingProvider, (
+        _,
+        enabled,
+      ) {
+        if (enabled) saved.complete();
+      });
+      try {
+        await tester.tap(find.text('四栏布局'));
+        await saved.future.timeout(const Duration(seconds: 5));
+      } finally {
+        subscription.close();
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(tester.widget<RadioGroup<bool>>(layout).groupValue, isTrue);
+
+    final ProviderContainer reopened = ProviderContainer();
+    try {
+      expect(reopened.read(androidLayoutSettingProvider), isTrue);
+    } finally {
+      reopened.dispose();
+    }
+    await tester.pump();
   });
 
   testWidgets(
